@@ -100,6 +100,11 @@ aside { grid-column: 2; grid-row: 1 / span 2; }
 .bubble { margin: 0 0 12px; max-width: 420px; background: var(--wa-bubble); color: var(--fg); border-radius: 4px 12px 12px 12px; padding: 10px 14px;
   font-family: var(--font-body); font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 1px rgba(0,0,0,.08); user-select: text; }
 .bubble.waiting { color: var(--muted); }
+.waimg { display: block; width: 100%; max-width: 340px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.15); background: var(--surface); min-height: 200px; }
+.hint { font-size: 13px; color: var(--muted); margin: 10px 0 12px; }
+.txt { padding: 0 18px 16px; }
+.txt summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0 10px; }
+.txt .bubble { margin: 0; }
 .rot { list-style: none; margin: 0; padding: 8px 18px 14px; }
 .rot li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px; align-items: center; }
 .rot li:last-child { border-bottom: 0; }
@@ -154,16 +159,24 @@ aside { grid-column: 2; grid-row: 1 / span 2; }
 
     <section class="panel wa" aria-labelledby="waTitle">
       <div class="panel-head">
-        <h2 id="waTitle">Mensagem para o WhatsApp</h2>
+        <h2 id="waTitle">Imagem para o WhatsApp</h2>
         <span class="legend">atualiza a cada sorteio ou troca</span>
       </div>
       <div class="wa-body">
-        <pre class="bubble" id="waText" tabindex="0"></pre>
+        <img class="waimg" id="waImg" alt="Imagem da escala de limpeza do mês">
+        <p class="hint">No celular, você também pode segurar o dedo na imagem e salvar.</p>
       </div>
       <div class="actions">
-        <button class="btn primary" id="copy">Copiar lista</button>
+        <button class="btn primary" id="share" hidden>Enviar imagem</button>
+        <button class="btn primary" id="download">Baixar imagem</button>
+        <button class="btn" id="copyImg">Copiar imagem</button>
+        <button class="btn" id="copy">Copiar como texto</button>
         <span class="toast" id="toast" role="status"></span>
       </div>
+      <details class="txt">
+        <summary>Ver a mensagem em texto</summary>
+        <pre class="bubble" id="waText" tabindex="0"></pre>
+      </details>
     </section>
 
     <aside>
@@ -258,7 +271,7 @@ function render(rolling) {
   renderRotation();
   const wa = $("waText");
   if (rolling) { wa.textContent = "Sorteando…"; wa.classList.add("waiting"); }
-  else if (list) { wa.textContent = shareText(); wa.classList.remove("waiting"); }
+  else if (list) { wa.textContent = shareText(); wa.classList.remove("waiting"); updateImage(); }
   else { wa.textContent = "Sorteie o mês para gerar a lista."; wa.classList.add("waiting"); }
 }
 
@@ -301,6 +314,103 @@ function shareText() {
     (folga.length ? `\n\n😌 *Folga este mês:* ${folga.join(", ")}` : "") +
     `\n\nContamos com cada célula! Deus abençoe o serviço de vocês 🙏`;
 }
+
+// ---------- Imagem da escala (desenhada em canvas) ----------
+let logoImg = null, imgBlob = null, imgUrl = null, imgJob = 0;
+function getLogo() {
+  if (logoImg) return Promise.resolve(logoImg);
+  return new Promise(res => { const im = new Image(); im.onload = () => { logoImg = im; res(im); }; im.onerror = () => res(null); im.src = "logo-zoe.png"; });
+}
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function fitFont(ctx, text, weight, size, family, maxW) {
+  let s = size; do { ctx.font = `${weight} ${s}px ${family}`; s -= 2; } while (ctx.measureText(text).width > maxW && s > 20); return s + 2;
+}
+function wrapLines(ctx, text, maxW) {
+  const words = text.split(" "), lines = []; let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+async function drawImage(list, yy, mm) {
+  const DISPLAY = '"Bricolage Grotesque", "Segoe UI", sans-serif', BODY = 'Inter, "Segoe UI", sans-serif';
+  try { await Promise.all([document.fonts.load(`800 80px "Bricolage Grotesque"`), document.fonts.load(`700 44px "Bricolage Grotesque"`), document.fonts.load(`500 30px Inter`), document.fonts.load(`600 26px Inter`)]); } catch (e) {}
+  const logo = await getLogo();
+  const W = 1080, n = list.length, ROW = 100, HEAD = 400, TOP = HEAD + 56;
+  const here = new Set(list.map(r => r.c)), folga = CELULAS.filter(c => !here.has(c));
+  const cv = document.createElement("canvas"), ctx = cv.getContext("2d");
+  ctx.font = `500 30px ${BODY}`;
+  const folgaLines = folga.length ? wrapLines(ctx, "Folga este mês: " + folga.join(", "), W - 160) : [];
+  const H = TOP + n * ROW + 40 + folgaLines.length * 42 + 150;
+  cv.width = W; cv.height = H;
+
+  ctx.fillStyle = "#f3f5fa"; ctx.fillRect(0, 0, W, H);
+  // Cabeçalho azul com a logo
+  ctx.fillStyle = "#1b2a5e"; ctx.fillRect(0, 0, W, HEAD);
+  if (logo) ctx.drawImage(logo, 60, 70, 260, 260);
+  const tx = logo ? 350 : 80;
+  ctx.fillStyle = "#aab8ec"; ctx.font = `600 28px ${BODY}`; ctx.textBaseline = "alphabetic";
+  ctx.fillText("ESCALA DE LIMPEZA", tx, 160);
+  ctx.fillStyle = "#ffffff"; fitFont(ctx, `${MESES[mm]} ${yy}`, 800, 86, DISPLAY, W - tx - 60);
+  ctx.fillText(`${MESES[mm]} ${yy}`, tx, 250);
+  ctx.fillStyle = "#c9d3f5"; ctx.font = `500 30px ${BODY}`;
+  ctx.fillText("Quartas e domingos · Família Zoe Natal", tx, 305);
+
+  // Linhas
+  list.forEach((r, i) => {
+    const [y2, m2, d2] = r.d.split("-").map(Number), wd = new Date(y2, m2 - 1, d2).getDay(), qua = wd === 3;
+    const y0 = TOP + i * ROW;
+    ctx.fillStyle = "#ffffff"; rr(ctx, 60, y0, W - 120, ROW - 14, 18); ctx.fill();
+    ctx.fillStyle = qua ? "#e6ebfb" : "#fbeedd"; rr(ctx, 60, y0, 190, ROW - 14, 18); ctx.fill();
+    ctx.fillStyle = qua ? "#2443b8" : "#b8640f"; ctx.textAlign = "center";
+    ctx.font = `600 20px ${BODY}`; ctx.fillText(qua ? "QUARTA" : "DOMINGO", 155, y0 + 32);
+    ctx.font = `800 36px ${DISPLAY}`; ctx.fillText(`${pad(d2)}/${pad(m2)}`, 155, y0 + 70);
+    ctx.textAlign = "left"; ctx.fillStyle = "#172033";
+    fitFont(ctx, r.c, 700, 44, DISPLAY, W - 120 - 230 - 40);
+    ctx.fillText(r.c, 290, y0 + 58);
+  });
+
+  // Rodapé
+  let fy = TOP + n * ROW + 40;
+  ctx.fillStyle = "#5b6680"; ctx.font = `500 30px ${BODY}`;
+  folgaLines.forEach(l => { ctx.fillText(l, 80, fy); fy += 42; });
+  ctx.fillStyle = "#1b2a5e"; ctx.font = `700 34px ${DISPLAY}`; ctx.textAlign = "center";
+  ctx.fillText("Contamos com cada célula! 🙏", W / 2, H - 70);
+  ctx.textAlign = "left";
+  return new Promise(res => cv.toBlob(res, "image/png"));
+}
+async function updateImage() {
+  const key = mk(y, m), list = hist[key]; if (!list) return;
+  const job = ++imgJob;
+  const blob = await drawImage(list.map(r => ({ ...r })), y, m);
+  if (job !== imgJob || !blob) return;
+  imgBlob = blob;
+  if (imgUrl) URL.revokeObjectURL(imgUrl);
+  imgUrl = URL.createObjectURL(blob);
+  $("waImg").src = imgUrl;
+  const file = new File([blob], fileName(), { type: "image/png" });
+  try { $("share").hidden = !(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { $("share").hidden = true; }
+}
+const fileName = () => `escala-limpeza-${MESES[m].toLowerCase()}-${y}.png`;
+
+$("share").addEventListener("click", async () => {
+  if (!imgBlob) return;
+  try { await navigator.share({ files: [new File([imgBlob], fileName(), { type: "image/png" })], title: "Escala de limpeza" }); }
+  catch (e) { if (e && e.name !== "AbortError") flash("Não deu para enviar daqui. Use Baixar imagem."); }
+});
+$("download").addEventListener("click", () => {
+  if (!imgUrl) { flash("Sorteie o mês primeiro."); return; }
+  const a = document.createElement("a"); a.href = imgUrl; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove();
+  flash("Imagem baixada.");
+});
+$("copyImg").addEventListener("click", () => {
+  if (!imgBlob) { flash("Sorteie o mês primeiro."); return; }
+  try {
+    navigator.clipboard.write([new ClipboardItem({ "image/png": imgBlob })])
+      .then(() => flash("Imagem copiada! Cole no WhatsApp Web."), () => flash("Este navegador não deixa copiar imagem. Use Baixar imagem."));
+  } catch (e) { flash("Este navegador não deixa copiar imagem. Use Baixar imagem."); }
+});
 
 function flash(msg) { const t = $("toast"); t.textContent = msg; clearTimeout(flash.t); flash.t = setTimeout(() => t.textContent = "", 2500); }
 
