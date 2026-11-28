@@ -1,0 +1,322 @@
+<title>Escala de Limpeza das Células</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: cabeçalho com mês + botão de sorteio; abaixo, lista de datas (principal) e painel do rodízio ao lado, empilhando no celular */
+:root {
+  --bg: #f3f5fa;
+  --surface: #ffffff;
+  --fg: #172033;
+  --muted: #5b6680;
+  --line: #dde2ee;
+  --accent: #2443b8;
+  --accent-fg: #ffffff;
+  --qua: #2443b8;
+  --qua-soft: #e6ebfb;
+  --dom: #b8640f;
+  --dom-soft: #fbeedd;
+  --ok: #1f7a4d;
+  --logo-bg: #1b2a5e; /* fundo escuro fixo: a logo é branca */
+  --wa-bg: #eef1ea;
+  --wa-bubble: #ffffff;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1422; --surface: #171e30; --fg: #e8ecf6; --muted: #98a3bd; --line: #2a3350;
+  --accent: #7d97ff; --accent-fg: #0f1422; --qua: #93a8ff; --qua-soft: #1f2a4d;
+  --dom: #f0a75a; --dom-soft: #3a2a17; --ok: #5fd39a; --wa-bg: #121a26; --wa-bubble: #1f2c3a; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1422; --surface: #171e30; --fg: #e8ecf6; --muted: #98a3bd; --line: #2a3350;
+  --accent: #7d97ff; --accent-fg: #0f1422; --qua: #93a8ff; --qua-soft: #1f2a4d;
+  --dom: #f0a75a; --dom-soft: #3a2a17; --ok: #5fd39a; --wa-bg: #121a26; --wa-bubble: #1f2c3a; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+.brand { display: flex; gap: 18px; align-items: center; min-width: 0; }
+.brand > div:last-child { min-width: 0; }
+.logo { flex: none; width: 104px; height: 104px; border-radius: 18px; background: var(--logo-bg); display: grid; place-items: center; padding: 6px; }
+.logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+@media (max-width: 480px) { .logo { width: 76px; height: 76px; border-radius: 14px; } .brand { gap: 14px; } }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 4px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(28px, 5vw, 40px); line-height: 1.05; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+.sub { color: var(--muted); margin: 6px 0 0; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.monthnav { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.monthnav button { background: none; border: 0; color: var(--fg); font-size: 18px; width: 38px; height: 42px; cursor: pointer; border-radius: 10px; }
+.monthnav button:hover { background: var(--qua-soft); }
+.monthnav span { min-width: 150px; text-align: center; font-weight: 600; font-family: var(--font-display); font-size: 17px; }
+
+.btn { font: inherit; font-weight: 600; border-radius: 10px; padding: 0 18px; height: 44px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-family: var(--font-display); font-size: 16px; padding: 0 22px; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .55; cursor: wait; }
+button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+@media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.panel-head h2 { font-family: var(--font-display); font-size: 18px; margin: 0; font-weight: 700; }
+.legend { display: flex; gap: 12px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+ol.schedule { list-style: none; margin: 0; padding: 0; }
+ol.schedule li { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+ol.schedule li:last-child { border-bottom: 0; }
+.date { border-radius: 10px; text-align: center; padding: 6px 0; font-variant-numeric: tabular-nums; }
+.date b { display: block; font-family: var(--font-display); font-size: 24px; line-height: 1; }
+.date small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+.qua .date { background: var(--qua-soft); color: var(--qua); }
+.dom .date { background: var(--dom-soft); color: var(--dom); }
+.who { min-width: 0; }
+.who .day { font-size: 12px; color: var(--muted); }
+.who .name { font-family: var(--font-display); font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.who .name.rolling { color: var(--muted); }
+.swap { font: inherit; font-size: 13px; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; height: 34px; padding: 0 8px; max-width: 130px; cursor: pointer; }
+.manual { font-size: 11px; color: var(--dom); font-weight: 600; margin-left: 6px; }
+
+.actions { display: flex; gap: 10px; flex-wrap: wrap; padding: 14px 18px; border-top: 1px solid var(--line); }
+.toast { font-size: 13px; color: var(--ok); align-self: center; font-weight: 600; }
+
+aside .panel + .panel { margin-top: 16px; }
+.wa { grid-column: 1; }
+aside { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 820px) { aside { grid-column: 1; grid-row: auto; } }
+.wa-body { padding: 16px 18px 4px; background: var(--wa-bg); }
+.bubble { margin: 0 0 12px; max-width: 420px; background: var(--wa-bubble); color: var(--fg); border-radius: 4px 12px 12px 12px; padding: 10px 14px;
+  font-family: var(--font-body); font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 1px rgba(0,0,0,.08); user-select: text; }
+.bubble.waiting { color: var(--muted); }
+.rot { list-style: none; margin: 0; padding: 8px 18px 14px; }
+.rot li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px; align-items: center; }
+.rot li:last-child { border-bottom: 0; }
+.rot .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+.pill { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2px 8px; margin-left: 6px; white-space: nowrap; }
+.pill.on { background: var(--qua-soft); color: var(--qua); }
+.pill.off { background: var(--dom-soft); color: var(--dom); }
+.note { font-size: 13px; color: var(--muted); padding: 14px 18px; margin: 0; }
+.note strong { color: var(--fg); }
+.danger { padding: 0 18px 16px; }
+.danger .btn { height: 36px; font-size: 13px; }
+.danger .btn.armed { border-color: var(--dom); color: var(--dom); }
+
+@media (max-width: 480px) {
+  ol.schedule li { grid-template-columns: 60px minmax(0, 1fr); }
+  .swap { grid-column: 2; max-width: 100%; }
+  .monthnav span { min-width: 120px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+    <div class="logo"><img src="logo-zoe.png" alt="Família Zoe Natal"></div>
+    <div>
+      <p class="eyebrow">Família Zoe Natal · limpeza às quartas e domingos</p>
+      <h1>Escala das Células</h1>
+      <p class="sub">Sorteio com rodízio: quem limpou menos tem prioridade no mês seguinte.</p>
+    </div>
+    </div>
+    <div class="controls">
+      <div class="monthnav" role="group" aria-label="Mês da escala">
+        <button id="prev" aria-label="Mês anterior">‹</button>
+        <span id="monthLabel">—</span>
+        <button id="next" aria-label="Próximo mês">›</button>
+      </div>
+      <button class="btn primary" id="draw">Sortear o mês</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="schedTitle">
+      <div class="panel-head">
+        <h2 id="schedTitle">Escala</h2>
+        <div class="legend"><span><i style="background:var(--qua)"></i>Quarta</span><span><i style="background:var(--dom)"></i>Domingo</span></div>
+      </div>
+      <ol class="schedule" id="schedule"></ol>
+    </section>
+
+    <section class="panel wa" aria-labelledby="waTitle">
+      <div class="panel-head">
+        <h2 id="waTitle">Mensagem para o WhatsApp</h2>
+        <span class="legend">atualiza a cada sorteio ou troca</span>
+      </div>
+      <div class="wa-body">
+        <pre class="bubble" id="waText" tabindex="0"></pre>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="copy">Copiar lista</button>
+        <span class="toast" id="toast" role="status"></span>
+      </div>
+    </section>
+
+    <aside>
+      <section class="panel" aria-labelledby="rotTitle">
+        <div class="panel-head"><h2 id="rotTitle">Rodízio</h2><span class="legend">limpezas nos outros meses</span></div>
+        <ul class="rot" id="rotation"></ul>
+      </section>
+      <section class="panel">
+        <p class="note">Cada mês tem de <strong>8 a 10 limpezas</strong> e são <strong>11 células</strong>, então nenhuma célula repete no mesmo mês. As que ficaram de fora sobem na fila do próximo sorteio.</p>
+        <p class="note" style="padding-top:0">As escalas ficam salvas neste navegador. Para trocar uma data, use a caixa ao lado do nome.</p>
+        <div class="danger"><button class="btn" id="reset">Apagar histórico</button></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+const CELULAS = ["Casa de Zadoque","Aliança","Heróis","Kairós","Huios","Fidélis","Rio de Águas Vivas","Geração de Adoradores","Logos","Bna'Elyon","Hope"];
+const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const KEY = "escala-limpeza-v1";
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function save(h) { try { localStorage.setItem(KEY, JSON.stringify(h)); } catch (e) {} }
+let hist = load();          // { "2026-12": [{d:"2026-12-02", c:"Aliança", m:false}, ...] }
+
+const now = new Date();
+let y = now.getFullYear(), m = now.getMonth() + 1;   // abre no próximo mês
+if (m > 11) { m = 0; y++; }
+
+const mk = (yy, mm) => yy + "-" + String(mm + 1).padStart(2, "0");
+const pad = n => String(n).padStart(2, "0");
+
+function datesOf(yy, mm) {
+  const out = [];
+  const last = new Date(yy, mm + 1, 0).getDate();
+  for (let d = 1; d <= last; d++) {
+    const wd = new Date(yy, mm, d).getDay();
+    if (wd === 3 || wd === 0) out.push({ d: yy + "-" + pad(mm + 1) + "-" + pad(d), day: d, wd });
+  }
+  return out;
+}
+
+function counts(exceptKey) {
+  const c = Object.fromEntries(CELULAS.map(n => [n, 0]));
+  for (const [k, list] of Object.entries(hist)) if (k !== exceptKey) for (const r of list) if (r.c in c) c[r.c]++;
+  return c;
+}
+function lastCellBefore(key) {
+  const keys = Object.keys(hist).filter(k => k < key).sort();
+  if (!keys.length) return null;
+  const l = hist[keys[keys.length - 1]];
+  return l.length ? l[l.length - 1].c : null;
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// Sorteio justo: quem limpou menos vem primeiro; empates são sorteados. Depois embaralha a ordem das datas.
+function draw(yy, mm) {
+  const key = mk(yy, mm), ds = datesOf(yy, mm), c = counts(key);
+  const pool = shuffle([...CELULAS]).sort((a, b) => c[a] - c[b]);
+  const chosen = [];
+  while (chosen.length < ds.length) chosen.push(...pool.slice(0, ds.length - chosen.length)); // ds.length <= 10 < 11
+  shuffle(chosen);
+  const prev = lastCellBefore(key);
+  if (prev && chosen[0] === prev && chosen.length > 1) [chosen[0], chosen[1]] = [chosen[1], chosen[0]];
+  return ds.map((x, i) => ({ d: x.d, c: chosen[i], m: false }));
+}
+
+const $ = id => document.getElementById(id);
+const DIAS = { 0: "Domingo", 3: "Quarta-feira" };
+
+function render(rolling) {
+  const key = mk(y, m), ds = datesOf(y, m), list = hist[key];
+  $("monthLabel").textContent = MESES[m] + " " + y;
+  $("schedTitle").textContent = "Escala de " + MESES[m].toLowerCase();
+  const ol = $("schedule"); ol.innerHTML = "";
+  ds.forEach((x, i) => {
+    const rec = list && list[i];
+    const li = document.createElement("li");
+    li.className = x.wd === 3 ? "qua" : "dom";
+    const opts = CELULAS.map(n => `<option${rec && rec.c === n ? " selected" : ""}>${n}</option>`).join("");
+    li.innerHTML = `
+      <div class="date"><small>${x.wd === 3 ? "Qua" : "Dom"}</small><b>${pad(x.day)}</b></div>
+      <div class="who"><div class="day">${DIAS[x.wd]}, ${pad(x.day)}/${pad(m + 1)}${rec && rec.m ? '<span class="manual">trocado</span>' : ""}</div>
+        <div class="name${rolling ? " rolling" : ""}">${rec ? rec.c : "—"}</div></div>
+      <select class="swap" id="swap-${x.d}" aria-label="Trocar célula de ${pad(x.day)}/${pad(m + 1)}" ${rec ? "" : "disabled"}>${opts}</select>`;
+    li.querySelector("select").addEventListener("change", e => {
+      hist[key][i] = { d: x.d, c: e.target.value, m: true }; save(hist); render();
+    });
+    ol.appendChild(li);
+  });
+  $("draw").textContent = list ? "Sortear de novo" : "Sortear o mês";
+  renderRotation();
+  const wa = $("waText");
+  if (rolling) { wa.textContent = "Sorteando…"; wa.classList.add("waiting"); }
+  else if (list) { wa.textContent = shareText(); wa.classList.remove("waiting"); }
+  else { wa.textContent = "Sorteie o mês para gerar a lista."; wa.classList.add("waiting"); }
+}
+
+function renderRotation() {
+  const key = mk(y, m), c = counts(key), here = new Set((hist[key] || []).map(r => r.c));
+  const ul = $("rotation"); ul.innerHTML = "";
+  [...CELULAS].sort((a, b) => c[a] - c[b] || a.localeCompare(b)).forEach(n => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>${n}${hist[key] ? (here.has(n) ? '<span class="pill on">neste mês</span>' : '<span class="pill off">folga</span>') : ""}</span><span class="count">${c[n]}×</span>`;
+    ul.appendChild(li);
+  });
+}
+
+function animateDraw() {
+  const key = mk(y, m);
+  hist[key] = draw(y, m); save(hist);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) { render(); return; }
+  render(true);
+  const btn = $("draw"); btn.disabled = true;
+  const names = [...document.querySelectorAll("#schedule .name")];
+  const timers = names.map(el => setInterval(() => { el.textContent = CELULAS[Math.floor(Math.random() * CELULAS.length)]; }, 70));
+  names.forEach((el, i) => setTimeout(() => {
+    clearInterval(timers[i]); el.textContent = hist[key][i].c; el.classList.remove("rolling");
+    if (i === names.length - 1) { btn.disabled = false; render(); }
+  }, 500 + i * 180));
+}
+
+function shareText() {
+  const key = mk(y, m), list = hist[key];
+  if (!list) return "";
+  const lines = list.map(r => {
+    const [yy, mm, dd] = r.d.split("-").map(Number);
+    const wd = new Date(yy, mm - 1, dd).getDay();
+    return `${wd === 3 ? "🔵" : "🟠"} *${wd === 3 ? "Quarta" : "Domingo"} ${pad(dd)}/${pad(mm)}* – ${r.c}`;
+  });
+  const here = new Set(list.map(r => r.c));
+  const folga = CELULAS.filter(n => !here.has(n));
+  return `🧹 *ESCALA DE LIMPEZA*\n*Família Zoe Natal – ${MESES[m]} ${y}*\n\n${lines.join("\n")}` +
+    (folga.length ? `\n\n😌 *Folga este mês:* ${folga.join(", ")}` : "") +
+    `\n\nContamos com cada célula! Deus abençoe o serviço de vocês 🙏`;
+}
+
+function flash(msg) { const t = $("toast"); t.textContent = msg; clearTimeout(flash.t); flash.t = setTimeout(() => t.textContent = "", 2500); }
+
+$("copy").addEventListener("click", () => {
+  const txt = shareText();
+  if (!txt) { flash("Sorteie o mês primeiro."); return; }
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents($("waText")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); flash("Texto selecionado: copie com Ctrl+C ou segure para copiar."); };
+  try { navigator.clipboard.writeText(txt).then(() => flash("Copiado! É só colar no grupo."), fallback); }
+  catch (e) { fallback(); }
+});
+$("draw").addEventListener("click", animateDraw);
+$("prev").addEventListener("click", () => { m--; if (m < 0) { m = 11; y--; } render(); });
+$("next").addEventListener("click", () => { m++; if (m > 11) { m = 0; y++; } render(); });
+
+let armed = false;
+$("reset").addEventListener("click", e => {
+  if (!armed) { armed = true; e.target.textContent = "Confirmar: apagar tudo"; e.target.classList.add("armed");
+    setTimeout(() => { armed = false; e.target.textContent = "Apagar histórico"; e.target.classList.remove("armed"); }, 4000); return; }
+  hist = {}; save(hist); armed = false; e.target.textContent = "Apagar histórico"; e.target.classList.remove("armed");
+  hist[mk(y, m)] = draw(y, m); save(hist); render(); flash("Histórico apagado.");
+});
+
+// Abre já com o mês sorteado
+if (!hist[mk(y, m)]) { hist[mk(y, m)] = draw(y, m); save(hist); }
+render();
+</script>
