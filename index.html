@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/png" href="logo-zoe.png">
-<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><title>Escala de Limpeza das Células</title>
+<meta name="theme-color" content="#1b2a5e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script><title>Escala de Limpeza das Células</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -145,6 +149,7 @@ aside { grid-column: 2; grid-row: 1 / span 2; }
         <button id="next" aria-label="Próximo mês">›</button>
       </div>
       <button class="btn primary" id="draw">Sortear o mês</button>
+      <button class="btn" id="install" hidden>Instalar app</button>
     </div>
   </header>
 
@@ -431,6 +436,15 @@ $("reset").addEventListener("click", e => {
     setTimeout(() => { armed = false; e.target.textContent = "Apagar histórico"; e.target.classList.remove("armed"); }, 4000); return; }
   hist = {}; save(hist); armed = false; e.target.textContent = "Apagar histórico"; e.target.classList.remove("armed");
   hist[mk(y, m)] = draw(y, m); save(hist); render(); flash("Histórico apagado.");
+});
+
+// Botão "Instalar app" (aparece no Chrome do Android quando o site pode ser instalado)
+let installEvt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("install").hidden = false; });
+addEventListener("appinstalled", () => { $("install").hidden = true; flash("App instalado! Procure Escala Zoe na tela inicial."); });
+$("install").addEventListener("click", async () => {
+  if (!installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $("install").hidden = true;
 });
 
 // Abre já com o mês sorteado
